@@ -12,6 +12,8 @@ import {
   paymentSettingsSchema, bookingSettingsSchema, siteDetailsSchema,
   roomUpdateSchema, paymentReviewSchema, buyoutUpdateSchema, userRoleSchema,
 } from '@/lib/validations/admin'
+import { isValidReferenceNumber } from '@/lib/booking/reference'
+import { notifyPaymentReviewed, resendGuestBookingEmail } from '@/lib/email/notifications'
 
 function failure(error: unknown, message: string): { success: false; error: string } {
   console.error(message, error)
@@ -93,6 +95,11 @@ export async function adminReviewPaymentAction(
       rejection_reason: parsed.data.rejectionReason,
     })
     if (error || !data) return failure(error, 'Could not review payment. Refresh and try again.')
+    await notifyPaymentReviewed(
+      parsed.data.paymentSubmissionId,
+      parsed.data.decision,
+      parsed.data.rejectionReason
+    )
     revalidatePath('/admin', 'layout')
     return { success: true, data: { bookingStatus: data } }
   } catch (error) {
@@ -167,5 +174,23 @@ export async function adminUpdateUserRoleAction(rawInput: unknown): Promise<Acti
     return { success: true, data: undefined }
   } catch (error) {
     return failure(error, 'Could not update the user role.')
+  }
+}
+
+export async function adminResendBookingEmailAction(
+  rawInput: unknown
+): Promise<ActionResult<{ emailType: 'confirmation' | 'quotation' }>> {
+  await requireAdmin()
+  if (typeof rawInput !== 'string' || !isValidReferenceNumber(rawInput)) {
+    return { success: false, error: 'Invalid booking reference number.' }
+  }
+  try {
+    const result = await resendGuestBookingEmail(rawInput)
+    if (!result.sent) {
+      return { success: false, error: result.error || 'Could not send email to guest.' }
+    }
+    return { success: true, data: { emailType: result.emailType ?? 'quotation' } }
+  } catch (error) {
+    return failure(error, 'Could not send email to guest. Please try again.')
   }
 }

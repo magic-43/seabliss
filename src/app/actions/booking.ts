@@ -9,6 +9,7 @@ import { generateReferenceNumber } from '@/lib/booking/reference'
 import { generateGuestAccessToken, hashGuestAccessToken, verifyGuestAccessToken } from '@/lib/booking/access-token'
 import type { ActionResult } from '@/lib/types/action-result'
 import { revalidatePath } from 'next/cache'
+import { notifyBookingProofSubmitted } from '@/lib/email/notifications'
 
 function failure(error: unknown, message: string): { success: false; error: string } {
   console.error(message, error)
@@ -153,6 +154,10 @@ export async function submitPaymentProofAction(
         return failure(submissionError, 'Could not record the receipt. Please try again.')
       }
     }
+    await notifyBookingProofSubmitted(booking.id, {
+      paymentMethod: input.paymentMethod,
+      amountClaimed: input.amountClaimed,
+    })
     revalidatePath('/admin', 'layout')
     return { success: true, data: { submissionId } }
   } catch (error) {

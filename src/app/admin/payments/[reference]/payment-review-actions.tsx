@@ -26,7 +26,7 @@ export function PaymentReviewActions({ submissionId, currentStatus, bookingStatu
       const result = await adminReviewPaymentAction({ paymentSubmissionId: submissionId, decision, rejectionReason: decision === 'rejected' ? rejectionReason.trim() : undefined })
       if (!result.success) { setStatus({ type: 'error', message: result.error }); return }
       setReviewed(true)
-      setStatus({ type: 'success', message: decision === 'approved' ? 'Payment has been approved.' : 'Receipt has been rejected.' })
+      setStatus({ type: 'success', message: decision === 'approved' ? 'Payment approved and confirmation email sent to guest.' : 'Receipt rejected and guest has been notified via email.' })
       dialog.current?.close()
       router.refresh()
     } catch {

@@ -8,6 +8,7 @@ import { isValidReferenceNumber } from '@/lib/booking/reference'
 import { formatPeso, formatDate } from '@/lib/format'
 import { SectionCard, StatusBadge } from '@/components/admin/ui'
 import { PaymentReviewActions } from './payment-review-actions'
+import { ResendBookingEmailButton } from './resend-email-button'
 import type { ReactNode } from 'react'
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
@@ -63,6 +64,7 @@ export default async function AdminPaymentDetailPage({ params, searchParams }: {
               <DetailRow label="Guests">{booking.adult_guests} adults, {booking.child_guests} children</DetailRow>
             </dl>
             {booking.special_requests && <div className="rounded-xl bg-admin-bg p-4"><h3 className="text-sm font-medium">Special requests</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-admin-muted">{booking.special_requests}</p></div>}
+            <ResendBookingEmailButton referenceNumber={booking.reference_number} bookingStatus={booking.status} />
           </SectionCard>
           <SectionCard title="Stay details">
             <dl className="divide-y divide-admin-border">
