@@ -60,6 +60,13 @@ test('booking approved email reflects verified payment and paid-in-full status c
   })
   assert.match(paidInFull.subject, /Booking Confirmed/)
   assert.match(paidInFull.html, /Payment Verified &amp; Booking Confirmed/)
+  assert.match(paidInFull.html, /Guest Details/)
+  assert.match(paidInFull.html, /Confirmed Stay Summary/)
+  assert.match(paidInFull.html, /Registered Guest:<\/strong> Maria Santos/)
+  assert.ok(
+    paidInFull.html.indexOf('SBL-2026-8440') < paidInFull.html.indexOf('Guest Details') &&
+      paidInFull.html.indexOf('Guest Details') < paidInFull.html.indexOf('Confirmed Stay Summary')
+  )
   assert.match(paidInFull.html, /Paid in Full/)
   assert.match(paidInFull.html, /2:00 PM/)
   assert.match(paidInFull.html, /12:00 PM/)

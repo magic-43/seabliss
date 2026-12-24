@@ -132,11 +132,36 @@ function wrapEmailLayout(params: {
 </html>`
 }
 
-function buildStayDetailsHtml(data: BookingEmailData, checkInTime: string, checkOutTime: string): string {
+function buildGuestDetailsHtml(data: BookingEmailData): string {
+  return `
+  <div style="font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#195B6D;padding-bottom:6px;border-bottom:1px solid #E2DDD4;margin-bottom:12px;">
+    Guest Details
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;font-size:13.5px;">
+    <tr>
+      <td width="50%" valign="top" style="padding:0 10px 0 0;">
+        <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.6px;color:#7A8287;">Name</div>
+        <div style="font-weight:700;font-size:14.5px;color:#0C2836;margin-top:2px;">${escapeHtml(data.guestName)}</div>
+      </td>
+      <td width="50%" valign="top" style="padding:0 0 0 10px;">
+        <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.6px;color:#7A8287;">Contact</div>
+        <div style="font-weight:600;color:#15181B;margin-top:2px;">${escapeHtml(data.guestPhone)}</div>
+        <div style="font-size:12px;color:#4E565B;margin-top:1px;">${escapeHtml(data.guestEmail)}</div>
+      </td>
+    </tr>
+  </table>`
+}
+
+function buildStayDetailsHtml(
+  data: BookingEmailData,
+  checkInTime: string,
+  checkOutTime: string,
+  sectionHeading = 'Stay Details'
+): string {
   const nightsLabel = `${data.nights} ${data.nights === 1 ? 'Night' : 'Nights'}`
   return `
   <div style="font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#195B6D;padding-bottom:6px;border-bottom:1px solid #E2DDD4;margin-bottom:12px;">
-    Stay Details
+    ${escapeHtml(sectionHeading)}
   </div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;font-size:13.5px;">
     <tr>
@@ -240,7 +265,9 @@ export function buildBookingSubmittedEmail(data: BookingEmailData): RenderedEmai
       </div>
     </div>
 
-    ${buildStayDetailsHtml(data, checkInTime, checkOutTime)}
+    ${buildGuestDetailsHtml(data)}
+
+    ${buildStayDetailsHtml(data, checkInTime, checkOutTime, 'Stay Details')}
 
     <div style="font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#195B6D;padding-bottom:6px;border-bottom:1px solid #E2DDD4;margin-bottom:8px;">
       Official Quotation &amp; Payment Breakdown
@@ -284,6 +311,11 @@ export function buildBookingSubmittedEmail(data: BookingEmailData): RenderedEmai
     ``,
     `Booking Reference: ${data.referenceNumber}`,
     `Status: Pending Payment Verification`,
+    ``,
+    `GUEST DETAILS`,
+    `Name: ${data.guestName}`,
+    `Phone: ${data.guestPhone}`,
+    `Email: ${data.guestEmail}`,
     ``,
     `STAY DETAILS`,
     `Accommodation: ${data.roomName}`,
@@ -348,7 +380,9 @@ export function buildBookingApprovedEmail(data: BookingEmailData): RenderedEmail
       </div>
     </div>
 
-    ${buildStayDetailsHtml(data, checkInTime, checkOutTime)}
+    ${buildGuestDetailsHtml(data)}
+
+    ${buildStayDetailsHtml(data, checkInTime, checkOutTime, 'Confirmed Stay Summary')}
 
     <div style="font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#195B6D;padding-bottom:6px;border-bottom:1px solid #E2DDD4;margin-bottom:8px;">
       Verified Payment Summary
@@ -367,6 +401,7 @@ export function buildBookingApprovedEmail(data: BookingEmailData): RenderedEmail
 
     <div style="background-color:#F4FBF8;border-left:3px solid #059669;border-radius:0 8px 8px 0;padding:14px 16px;margin-bottom:8px;">
       <div style="font-size:13px;font-weight:700;color:#0C2836;margin-bottom:6px;">Arrival &amp; Check-In Information</div>
+      <p style="font-size:12.5px;color:#4E565B;margin:0 0 4px;"><strong>Registered Guest:</strong> ${escapeHtml(data.guestName)}</p>
       <p style="font-size:12.5px;color:#4E565B;margin:0 0 4px;"><strong>Location:</strong> ${escapeHtml(resortAddress)}</p>
       <p style="font-size:12.5px;color:#4E565B;margin:0 0 4px;"><strong>Check-In:</strong> From ${escapeHtml(checkInTime)} &bull; <strong>Check-Out:</strong> Until ${escapeHtml(checkOutTime)}</p>
       <p style="font-size:12.5px;color:#4E565B;margin:0;"><strong>What to Bring:</strong> Valid government ID &amp; Booking Reference <strong>${escapeHtml(data.referenceNumber)}</strong></p>
@@ -391,6 +426,11 @@ export function buildBookingApprovedEmail(data: BookingEmailData): RenderedEmail
     ``,
     `Confirmed Booking Reference: ${data.referenceNumber}`,
     `Status: Confirmed`,
+    ``,
+    `GUEST DETAILS`,
+    `Name: ${data.guestName}`,
+    `Phone: ${data.guestPhone}`,
+    `Email: ${data.guestEmail}`,
     ``,
     `CONFIRMED STAY SUMMARY`,
     `Accommodation: ${data.roomName}`,
