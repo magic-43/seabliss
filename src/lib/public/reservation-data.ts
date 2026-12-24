@@ -18,13 +18,13 @@ export async function getOwnedReservation(flowId: string): Promise<ReservationSn
   const session = await readReservationSession(flowId)
   if (!session) return null
   const supabase = createAdminClient()
-  const { data: booking, error } = await supabase.from('bookings').select('id,room_id,reference_number,guest_access_token_hash,check_in,check_out,adult_guests,child_guests,rate_per_night,extra_person_fee,extra_persons,security_deposit,total_amount,payment_option,status').eq('client_request_id', flowId).maybeSingle()
+  const { data: booking, error } = await supabase.from('bookings').select('id,room_id,reference_number,guest_name,guest_email,guest_phone,guest_access_token_hash,check_in,check_out,adult_guests,child_guests,rate_per_night,extra_person_fee,extra_persons,security_deposit,total_amount,amount_paid,remaining_balance,payment_option,status').eq('client_request_id', flowId).maybeSingle()
   if (error) throw new Error('Could not check the booking request. Please try again.')
   if (!booking) return null
   if (!verifyGuestAccessToken(session.token, booking.guest_access_token_hash)) throw new Error('This request cannot be recovered in this browser. Contact management with your reference.')
   const [{ data: room, error: roomError }, { data: submissions, error: paymentError }] = await Promise.all([
     supabase.from('rooms').select('name,slug').eq('id', booking.room_id).maybeSingle(),
-    supabase.from('payment_submissions').select('review_status').eq('booking_id', booking.id).order('submitted_at', { ascending: false }),
+    supabase.from('payment_submissions').select('review_status,amount_claimed,payment_method').eq('booking_id', booking.id).order('submitted_at', { ascending: false }),
   ])
   if (roomError || paymentError || !room) throw new Error('Could not check the saved request. Please retry.')
   // Reuse the pricing engine with the saved extra-person snapshot, never today's room price.
@@ -38,8 +38,12 @@ export async function getOwnedReservation(flowId: string): Promise<ReservationSn
   const received = submissions?.find(item => item.review_status === 'pending' || item.review_status === 'approved')
   return {
     referenceNumber: booking.reference_number, roomName: room.name, roomSlug: room.slug,
+    guestName: booking.guest_name, guestEmail: booking.guest_email, guestPhone: booking.guest_phone,
     checkIn: booking.check_in, checkOut: booking.check_out, adultGuests: booking.adult_guests, childGuests: booking.child_guests,
-    paymentOption: booking.payment_option, pricing, submitted: Boolean(received),
+    paymentOption: booking.payment_option, pricing,
+    amountPaid: booking.amount_paid, remainingBalance: booking.remaining_balance,
+    submittedAmount: received?.amount_claimed ?? null, paymentMethod: received?.payment_method ?? null,
+    submitted: Boolean(received),
     paymentReviewStatus: received?.review_status === 'approved' ? 'approved' : received ? 'pending' : null,
     canSubmit: !received && !['cancelled', 'rejected', 'completed'].includes(booking.status),
     rejectedProof: !received && Boolean(submissions?.some(item => item.review_status === 'rejected')),

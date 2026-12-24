@@ -10,8 +10,11 @@ export type PaymentDetails = Pick<ResortSettingsRow, 'bank_name' | 'bank_account
 export type ReviewedReservation = { input: ReservationInput; roomName: string; pricing: PricingResult }
 export type ReservationSnapshot = {
   referenceNumber: string; roomName: string; roomSlug: string
+  guestName: string; guestEmail: string; guestPhone: string
   checkIn: string; checkOut: string; adultGuests: number; childGuests: number
   paymentOption: 'full' | 'half'; pricing: PricingResult
+  amountPaid: number; remainingBalance: number
+  submittedAmount: number | null; paymentMethod: PaymentMethod | null
   submitted: boolean; paymentReviewStatus: 'pending' | 'approved' | null
   canSubmit: boolean; rejectedProof: boolean
 }

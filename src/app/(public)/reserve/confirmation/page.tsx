@@ -1,15 +1,15 @@
 import Link from 'next/link'
-import { CheckCircle2, ShieldCheck, Phone, Home, RefreshCw } from 'lucide-react'
+import { CheckCircle2, ShieldCheck, Phone, Home, RefreshCw, Mail } from 'lucide-react'
 import { PricingBreakdown } from '@/components/public/reservation/booking-summary'
 import BookingReferenceBox from '@/components/public/reservation/booking-reference-box'
+import PrintQuotationButton from '@/components/public/reservation/print-quotation-button'
 import { getOwnedReservation } from '@/lib/public/reservation-data'
 import { getPublicResortData } from '@/lib/public/data'
-import { getContactLinks } from '@/lib/public/content'
-import { submissionMessage } from '@/lib/public/reservation-model'
-import { formatDate } from '@/lib/format'
+import { formatStayTime, getContactLinks } from '@/lib/public/content'
+import { formatDate, formatPeso } from '@/lib/format'
 
 export const metadata = {
-  title: 'Your Submission | Seabliss Beach Resort',
+  title: 'Official Reservation Summary & Quotation | Seabliss Beach Resort',
   robots: { index: false, follow: false },
   alternates: { canonical: '/reserve/confirmation' },
 }
@@ -66,6 +66,24 @@ export default async function ConfirmationPage({
   }
 
   const isApproved = booking.paymentReviewStatus === 'approved'
+  const checkInTime = (settings?.check_in_time ? formatStayTime(settings.check_in_time) : null) ?? '2:00 PM'
+  const checkOutTime = (settings?.check_out_time ? formatStayTime(settings.check_out_time) : null) ?? '12:00 PM'
+  const methodLabel =
+    booking.paymentMethod === 'gcash'
+      ? 'GCash'
+      : booking.paymentMethod === 'bank_transfer'
+        ? 'Bank Transfer'
+        : 'Online Transfer'
+  const submittedAmount = booking.submittedAmount ?? booking.pricing.amountDue
+  const expectedRemaining = isApproved
+    ? booking.remainingBalance
+    : Math.max(0, booking.pricing.totalAmount - submittedAmount)
+  const adultLabel = `${booking.adultGuests} ${booking.adultGuests === 1 ? 'Adult' : 'Adults'}`
+  const childLabel =
+    booking.childGuests > 0
+      ? `, ${booking.childGuests} ${booking.childGuests === 1 ? 'Child' : 'Children'}`
+      : ''
+  const nightsLabel = `${booking.pricing.nights} ${booking.pricing.nights === 1 ? 'Night' : 'Nights'}`
 
   return (
     <main id="public-content" tabIndex={-1} className="public-confirmation-page">
@@ -76,17 +94,58 @@ export default async function ConfirmationPage({
             <div className="public-confirmation-icon-wrap" aria-hidden="true">
               <CheckCircle2 size={36} />
             </div>
-            <h1 className="public-confirmation-title">Booking Request Submitted!</h1>
-            <p className="public-confirmation-message">{submissionMessage}</p>
+            <h1 className="public-confirmation-title">
+              {isApproved
+                ? 'Your Coastal Escape Is Confirmed!'
+                : 'Booking Request & Quotation Received!'}
+            </h1>
+            <p className="public-confirmation-message">
+              Dear <strong className="text-[#0c2836]">{booking.guestName}</strong>,{' '}
+              {isApproved
+                ? 'great news! Our management team has verified your payment and officially confirmed your reservation at Seabliss Beach Resort. Please present this confirmation and your booking reference upon arrival.'
+                : `thank you for choosing Seabliss Beach Resort. We have received your reservation request and payment proof via ${methodLabel}. Below is your official booking reference and itemized stay quotation for your records.`}
+            </p>
+            <div className="mt-4 inline-flex items-center justify-center gap-2 rounded-full border border-[#195b6d]/20 bg-[#195b6d]/5 px-4 py-1.5 text-xs font-medium text-[#195b6d]">
+              <Mail size={14} className="shrink-0" aria-hidden="true" />
+              <span>
+                A copy of this official summary has also been emailed to{' '}
+                <strong className="font-semibold text-[#0c2836]">{booking.guestEmail}</strong>
+              </span>
+            </div>
           </div>
 
           {/* Reference Card with selectable code & copy button */}
           <div className="public-confirmation-ref-box text-center">
-            <span className="public-ref-label">YOUR BOOKING REFERENCE</span>
+            <span className="public-ref-label">
+              {isApproved ? 'CONFIRMED BOOKING REFERENCE' : 'YOUR BOOKING REFERENCE'}
+            </span>
             <BookingReferenceBox referenceNumber={booking.referenceNumber} />
             <p className="public-ref-hint">
-              Please save this reference code for your records and check-in verification.
+              {isApproved
+                ? 'Status: Confirmed · Valid for Check-In'
+                : 'Please save this reference code for your records and check-in verification.'}
             </p>
+          </div>
+
+          {/* Guest Details Section (right under Booking Reference, before Stay Summary) */}
+          <div className="public-confirmation-details-box">
+            <h3 className="public-details-box-title">Guest Details</h3>
+            <dl className="public-review-details">
+              <div>
+                <dt>Name</dt>
+                <dd>
+                  <strong className="text-[#0c2836]">{booking.guestName}</strong>
+                </dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd>{booking.guestEmail}</dd>
+              </div>
+              <div>
+                <dt>Phone</dt>
+                <dd>{booking.guestPhone}</dd>
+              </div>
+            </dl>
           </div>
 
           {/* Payment Status Banner */}
@@ -97,84 +156,125 @@ export default async function ConfirmationPage({
             <div className="public-status-text">
               <h2>
                 {isApproved
-                  ? 'Payment Status: Verified by Management'
-                  : 'Payment Status: Submitted — Awaiting Management Review'}
+                  ? 'Payment Verified & Booking Confirmed'
+                  : 'Pending Payment Verification'}
               </h2>
               <p>
                 {isApproved
-                  ? 'Your payment proof has been reviewed and verified by management.'
-                  : 'Our management team will review your uploaded receipt against resort records shortly.'}
+                  ? 'Your payment proof has been verified by management and your accommodation is confirmed.'
+                  : 'Our reservations team is verifying your uploaded payment receipt and will email your official confirmed voucher once approved.'}
               </p>
             </div>
           </div>
 
-          {/* Stay and Guest Summary */}
+          {/* Official Quotation & Stay Summary */}
           <div className="public-confirmation-details-box">
-            <h3 className="public-details-box-title">Stay Information</h3>
+            <h3 className="public-details-box-title">
+              {isApproved ? 'Confirmed Stay & Payment Summary' : 'Official Quotation & Stay Summary'}
+            </h3>
             <dl className="public-review-details">
               <div>
                 <dt>Accommodation</dt>
                 <dd><strong>{booking.roomName}</strong></dd>
               </div>
               <div>
-                <dt>Stay Dates</dt>
+                <dt>Guests &amp; Duration</dt>
                 <dd>
-                  {formatDate(booking.checkIn)} — {formatDate(booking.checkOut)}
+                  {adultLabel}
+                  {childLabel} ({nightsLabel})
                 </dd>
               </div>
               <div>
-                <dt>Guests</dt>
+                <dt>Check-In</dt>
                 <dd>
-                  {booking.adultGuests} adults · {booking.childGuests} children
+                  {formatDate(booking.checkIn)} ({checkInTime})
                 </dd>
               </div>
               <div>
-                <dt>Payment Proof</dt>
+                <dt>Check-Out</dt>
                 <dd>
-                  {isApproved
-                    ? 'Payment verified by management'
-                    : 'Submitted — awaiting management review'}
+                  {formatDate(booking.checkOut)} ({checkOutTime})
                 </dd>
+              </div>
+              <div>
+                <dt>Payment Method</dt>
+                <dd>{methodLabel}</dd>
               </div>
             </dl>
 
             <div className="public-confirmation-pricing-wrap">
               <PricingBreakdown pricing={booking.pricing} />
+
+              <div className="mt-4 space-y-2 border-t border-[#d7ccbd] pt-4 text-sm">
+                <div className="flex items-baseline justify-between gap-4 text-emerald-800">
+                  <span className="font-semibold">
+                    {isApproved
+                      ? 'Verified Payment Received'
+                      : booking.paymentOption === 'half'
+                        ? '50% Down Payment Submitted (Under Review)'
+                        : 'Payment Submitted (Under Review)'}
+                  </span>
+                  <strong className="tabular-nums">
+                    {formatPeso(isApproved ? booking.amountPaid : submittedAmount)}
+                  </strong>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 text-[#0c2836]">
+                  <span className="font-semibold">
+                    {isApproved ? 'Remaining Balance Due' : 'Remaining Balance After Verification'}
+                  </span>
+                  <strong className="tabular-nums">
+                    {expectedRemaining <= 0
+                      ? `${formatPeso(0)} (Paid in Full)`
+                      : formatPeso(expectedRemaining)}
+                  </strong>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Follow-up Sequence: What Happens Next */}
           <div className="public-confirmation-steps-box">
-            <h3 className="public-steps-box-title">What Happens Next</h3>
+            <h3 className="public-steps-box-title">
+              {isApproved ? 'Arrival & Check-In Information' : 'What Happens Next'}
+            </h3>
             <div className="public-next-steps-list">
+              {!isApproved && (
+                <div className="public-next-step-item">
+                  <div className="public-step-badge" aria-hidden="true">1</div>
+                  <div>
+                    <h4>Management Verification</h4>
+                    <p>Our team verifies your submitted payment proof against bank or GCash records.</p>
+                  </div>
+                </div>
+              )}
+
               <div className="public-next-step-item">
-                <div className="public-step-badge" aria-hidden="true">1</div>
+                <div className="public-step-badge" aria-hidden="true">{isApproved ? '1' : '2'}</div>
                 <div>
-                  <h4>Management Verification</h4>
-                  <p>Our team verifies your submitted payment proof against bank or GCash records.</p>
+                  <h4>{isApproved ? 'Official Voucher on File' : 'Official Email Confirmation'}</h4>
+                  <p>
+                    {isApproved
+                      ? `Registered under ${booking.guestName} with confirmation sent to ${booking.guestEmail}.`
+                      : `Once verified, your official Confirmed Booking Voucher will automatically be emailed to ${booking.guestEmail}.`}
+                  </p>
                 </div>
               </div>
 
               <div className="public-next-step-item">
-                <div className="public-step-badge" aria-hidden="true">2</div>
-                <div>
-                  <h4>Stay Coordination</h4>
-                  <p>Management will contact you directly to finalize accommodation arrangements and confirm your stay details.</p>
-                </div>
-              </div>
-
-              <div className="public-next-step-item">
-                <div className="public-step-badge" aria-hidden="true">3</div>
+                <div className="public-step-badge" aria-hidden="true">{isApproved ? '2' : '3'}</div>
                 <div>
                   <h4>Arrival in Lian, Batangas</h4>
-                  <p>Bring your booking reference and valid identification upon arrival for seamless check-in.</p>
+                  <p>
+                    Check-in begins at {checkInTime} (check-out until {checkOutTime}). Bring a valid government ID and booking reference <strong>{booking.referenceNumber}</strong>.
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Action buttons */}
-          <div className="public-confirmation-actions-row">
+          <div className="public-confirmation-actions-row print:hidden">
+            <PrintQuotationButton />
             <Link href="/" className="public-button public-button-teal">
               <Home size={16} aria-hidden="true" />
               <span>Return to Homepage</span>
@@ -185,7 +285,7 @@ export default async function ConfirmationPage({
             </a>
           </div>
 
-          <div className="public-confirmation-sub-action text-center">
+          <div className="public-confirmation-sub-action text-center print:hidden">
             <Link href="/reserve?new=1" className="public-text-link">
               Start Another Request
             </Link>
